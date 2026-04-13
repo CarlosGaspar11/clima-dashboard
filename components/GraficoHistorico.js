@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import {
   LineChart,
   Line,
@@ -11,6 +12,12 @@ import {
 } from "recharts";
 
 export default function GraficoHistorico({ dados }) {
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    setIsMobile(window.innerWidth < 768);
+  }, []);
+
   return (
     <div className="bg-white rounded-2xl shadow-lg p-6 w-full mt-8">
       <h2 className="text-xl font-bold mb-4">Histórico de Temperatura (24h)</h2>
@@ -20,7 +27,7 @@ export default function GraficoHistorico({ dados }) {
           <CartesianGrid strokeDasharray="3 3" />
           <XAxis
             dataKey="hora"
-            interval={0}
+            interval={isMobile ? 3 : 0}
             angle={-45}
             textAnchor="end"
             height={60}
