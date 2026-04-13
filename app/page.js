@@ -1,65 +1,119 @@
-import Image from "next/image";
+"use client";
+
+import { useState, useEffect } from "react";
+import WeatherCard from "@/components/WeatherCard";
+import GraficoHistorico from "@/components/GraficoHistorico";
 
 export default function Home() {
+  const [busca, setBusca] = useState("");
+  const [estacoes, setEstacoes] = useState([]);
+  const [dadosCidade, setDadosCidade] = useState(null);
+  const [historico, setHistorico] = useState([]);
+  const [carregando, setCarregando] = useState(false);
+
+  useEffect(() => {
+    async function carregarEstacoes() {
+      const [resT, resM] = await Promise.all([
+        fetch("/api/clima?tipo=T"),
+        fetch("/api/clima?tipo=M"),
+      ]);
+
+      const automaticas = await resT.json();
+      const manuais = await resM.json();
+
+      const todas = [...automaticas, ...manuais];
+      const unicas = todas.filter(
+        (e, index, self) =>
+          index === self.findIndex((x) => x.DC_NOME === e.DC_NOME),
+      );
+
+      setEstacoes(unicas);
+    }
+    carregarEstacoes();
+  }, []);
+
+  const sugestoes = estacoes
+    .filter(
+      (e) =>
+        e.DC_NOME.toLowerCase().includes(busca.toLowerCase()) &&
+        busca.length > 1,
+    )
+    .slice(0, 8);
+
+  async function selecionarCidade(estacao) {
+    setBusca("");
+    setCarregando(true);
+
+    const lat = estacao.VL_LATITUDE;
+    const lon = estacao.VL_LONGITUDE;
+
+    const res = await fetch(`/api/clima?lat=${lat}&lon=${lon}`);
+    const data = await res.json();
+
+    if (!data || data.length === 0) {
+      setCarregando(false);
+      return;
+    }
+
+    const ultimo = data[data.length - 1];
+
+    setDadosCidade({
+      cidade: estacao.DC_NOME,
+      temperatura: parseFloat(ultimo.TEM_INS),
+      umidade: parseFloat(ultimo.UMD_INS),
+      vento: parseFloat(ultimo.VEN_VEL),
+    });
+
+    const formatado = data.slice(0, 24).map((item) => ({
+      hora: item.HR_MEDICAO,
+      temperatura: parseFloat(item.TEM_INS),
+    }));
+
+    setHistorico(formatado);
+    setCarregando(false);
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <main className="p-8">
+      <h1 className="text-3xl font-bold mb-8">Dashboard Climático</h1>
+
+      <div className="relative max-w-sm mb-8">
+        <input
+          type="text"
+          placeholder="Buscar cidade..."
+          value={busca}
+          onChange={(e) => {
+            setBusca(e.target.value);
+            setDadosCidade(null);
+          }}
+          className="p-3 rounded-xl border border-gray-300 w-full"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.js file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+
+        {sugestoes.length > 0 && (
+          <ul className="absolute top-14 left-0 w-full bg-white border border-gray-200 rounded-xl shadow-lg z-10">
+            {sugestoes.map((e) => (
+              <li
+                key={e.CD_ESTACAO}
+                onClick={() => selecionarCidade(e)}
+                className="p-3 hover:bg-gray-100 cursor-pointer rounded-xl"
+              >
+                {e.DC_NOME} — {e.SG_ESTADO}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {carregando && <p>Carregando...</p>}
+
+      {dadosCidade && !carregando && (
+        <>
+          <div className="flex flex-wrap gap-6 mb-8">
+            <WeatherCard {...dadosCidade} />
+          </div>
+          {historico.length > 0 && <GraficoHistorico dados={historico} />}
+        </>
+      )}
+    </main>
   );
 }
