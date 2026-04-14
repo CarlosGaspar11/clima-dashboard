@@ -23,7 +23,7 @@ export default function GraficoHistorico({ dados }) {
   return (
     <div className="bg-white rounded-3xl shadow-xl p-6 w-full mt-8 border border-gray-100">
       <h2 className="text-xl font-bold mb-6 text-gray-700">
-        🌡️ Temperatura nas próximas 24h
+        🌡️ Temperatura das últimas 24h
       </h2>
 
       <ResponsiveContainer width="100%" height={300}>

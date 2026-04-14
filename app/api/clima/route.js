@@ -14,7 +14,7 @@ export async function GET(request) {
 
   if (lat && lon) {
     const res = await fetch(
-      `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,relativehumidity_2m,windspeed_10m&forecast_days=2`,
+      `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,relativehumidity_2m,windspeed_10m&past_days=1&forecast_days=1`,
     );
     const data = await res.json();
 
